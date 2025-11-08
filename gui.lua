@@ -1,279 +1,369 @@
--- Misery Hub UI Library v3
--- Loadstring-ready version
--- https://discord.gg/eyuQ76RcAF
--- Made by Lua Copilot 🔨🤖🔧
+-- Misery UI Library v2 🔥
+-- by Lua Copilot
+-- Complete modern Roblox UI Library (Buttons, Toggles, Sliders, Keybinds)
 
-local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local LocalPlayer = Players.LocalPlayer
+local Misery = {}
+Misery.__index = Misery
 
--- UI creation helper
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Helper function to make new UI instances quickly
 local function create(class, props, parent)
 	local inst = Instance.new(class)
-	for k, v in pairs(props) do
-		inst[k] = v
+	for i, v in pairs(props) do
+		inst[i] = v
 	end
 	if parent then inst.Parent = parent end
 	return inst
 end
 
--- Main library table
-local Misery = {}
-Misery.ThemeColor = Color3.fromRGB(170, 0, 0)
+--================= WINDOW CREATION =================--
+function Misery:CreateWindow(titleText)
+	local window = {}
+	setmetatable(window, Misery)
 
--- Create base screen
-local screenGui = create("ScreenGui", {
-	Name = "MiseryUI",
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	ResetOnSpawn = false,
-	Parent = LocalPlayer:WaitForChild("PlayerGui")
-})
+	-- ScreenGui
+	local gui = create("ScreenGui", {
+		Name = "MiseryUI",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, playerGui)
 
--- Draggable frame
-local mainFrame = create("Frame", {
-	BackgroundColor3 = Color3.fromRGB(26, 26, 26),
-	BorderSizePixel = 0,
-	Size = UDim2.new(0, 520, 0, 440),
-	Position = UDim2.new(0.2, 0, 0.2, 0)
-}, screenGui)
+	-- Main Frame
+	local frame = create("Frame", {
+		BackgroundColor3 = Color3.fromRGB(15, 15, 15),
+		Size = UDim2.new(0, 500, 0, 380),
+		Position = UDim2.new(0.3, 0, 0.25, 0),
+		BorderSizePixel = 0,
+		Active = true,
+	}, gui)
+	create("UICorner", {CornerRadius = UDim.new(0, 10)}, frame)
+	create("UIStroke", {Color = Color3.fromRGB(255, 0, 0), Thickness = 1.2}, frame)
+	create("UIGradient", {
+		Color = ColorSequence.new{
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+		},
+		Rotation = 90
+	}, frame)
 
-create("UICorner", { CornerRadius = UDim.new(0, 8) }, mainFrame)
-local uiStroke = create("UIStroke", { Color = Misery.ThemeColor, Thickness = 1.2, Transparency = 0.2 }, mainFrame)
+	-- Title Bar
+	local titleBar = create("Frame", {
+		BackgroundColor3 = Color3.fromRGB(25, 25, 25),
+		Size = UDim2.new(1, 0, 0, 45),
+		BorderSizePixel = 0
+	}, frame)
+	create("UICorner", {CornerRadius = UDim.new(0, 10)}, titleBar)
 
--- Title bar
-local title = create("TextLabel", {
-	Text = "MISERY HUB",
-	TextColor3 = Misery.ThemeColor,
-	Font = Enum.Font.GothamBold,
-	TextSize = 36,
-	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 50)
-}, mainFrame)
-
--- Discord footer
-local discordFooter = create("TextLabel", {
-	Text = "💬 Join our Discord: https://discord.gg/eyuQ76RcAF",
-	Font = Enum.Font.GothamSemibold,
-	TextColor3 = Misery.ThemeColor,
-	TextScaled = true,
-	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 25),
-	Position = UDim2.new(0, 0, 1, -25)
-}, mainFrame)
-create("UIStroke", { Color = Misery.ThemeColor, Transparency = 0.6, Thickness = 0.5 }, discordFooter)
-
-discordFooter.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		if setclipboard then
-			setclipboard("https://discord.gg/eyuQ76RcAF")
-		end
-		print("🔗 Discord link copied to clipboard!")
-	end
-end)
-
--- Dragging
-local dragging, dragStart, startPos
-mainFrame.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = true
-		dragStart = input.Position
-		startPos = mainFrame.Position
-	end
-end)
-UserInputService.InputChanged:Connect(function(input)
-	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-		local delta = input.Position - dragStart
-		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-	end
-end)
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		dragging = false
-	end
-end)
-
--- Container for tabs
-local tabHolder = create("Frame", {
-	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 40),
-	Position = UDim2.new(0, 0, 0, 50)
-}, mainFrame)
-
-local tabButtons = {}
-local tabContent = {}
-
-function Misery:CreateTab(name)
-	local button = create("TextButton", {
-		Text = name,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = Misery.ThemeColor,
+	create("TextLabel", {
+		Text = titleText or "Misery Hub",
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = Color3.fromRGB(255, 0, 0),
 		TextScaled = true,
-		BackgroundTransparency = 0.9,
-		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
-		Size = UDim2.new(0, 120, 0, 35),
-		Parent = tabHolder
-	})
-	create("UICorner", { CornerRadius = UDim.new(0, 6) }, button)
-
-	local content = create("ScrollingFrame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 1, -90),
-		Position = UDim2.new(0, 0, 0, 90),
-		Visible = false,
-		Parent = mainFrame,
-		CanvasSize = UDim2.new(0, 0, 2, 0)
-	})
+		Size = UDim2.new(1, -45, 1, 0),
+		Position = UDim2.new(0, 10, 0, 0),
+		TextXAlignment = Enum.TextXAlignment.Left
+	}, titleBar)
 
-	tabButtons[button] = content
-	tabContent[name] = content
+	local close = create("TextButton", {
+		Text = "×",
+		Font = Enum.Font.GothamBold,
+		TextColor3 = Color3.fromRGB(255, 0, 0),
+		TextScaled = true,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 45, 1, 0),
+		Position = UDim2.new(1, -45, 0, 0)
+	}, titleBar)
 
-	local xOffset = (#tabButtons - 1) * 125
-	button.Position = UDim2.new(0, xOffset, 0, 0)
-
-	button.MouseButton1Click:Connect(function()
-		for b, c in pairs(tabButtons) do
-			b.BackgroundTransparency = 0.9
-			c.Visible = false
-		end
-		button.BackgroundTransparency = 0.7
-		content.Visible = true
+	close.MouseButton1Click:Connect(function()
+		gui.Enabled = not gui.Enabled
 	end)
 
-	local tabAPI = {}
-
-	function tabAPI:CreateButton(text, callback)
-		local btn = create("TextButton", {
-			Text = text,
-			Font = Enum.Font.GothamSemibold,
-			TextColor3 = Misery.ThemeColor,
-			TextScaled = true,
-			BackgroundTransparency = 0.8,
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			Parent = content
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, btn)
-		btn.MouseButton1Click:Connect(callback)
+	-- Drag support
+	local dragging, dragStart, startPos
+	local function update(input)
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 	end
+	titleBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or
+		   input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	UIS.InputChanged:Connect(function(input)
+		if dragging then update(input) end
+	end)
 
-	function tabAPI:CreateToggle(text, default, callback)
-		local toggle = create("TextButton", {
-			Text = text .. ": " .. tostring(default),
-			Font = Enum.Font.GothamSemibold,
-			TextColor3 = Misery.ThemeColor,
-			TextScaled = true,
-			BackgroundTransparency = 0.8,
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			Parent = content
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, toggle)
-		local state = default
-		toggle.MouseButton1Click:Connect(function()
-			state = not state
-			toggle.Text = text .. ": " .. tostring(state)
-			callback(state)
-		end)
-	end
+	-- Content Area
+	local tabHolder = create("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 40),
+		Position = UDim2.new(0, 0, 0, 50)
+	}, frame)
 
-	function tabAPI:CreateSlider(text, min, max, default, callback)
-		local sliderFrame = create("Frame", {
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			Parent = content
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, sliderFrame)
-		local label = create("TextLabel", {
-			Text = text .. ": " .. default,
-			Font = Enum.Font.GothamSemibold,
-			TextColor3 = Misery.ThemeColor,
-			TextScaled = true,
+	local contentHolder = create("Frame", {
+		BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+		Size = UDim2.new(1, -20, 1, -100),
+		Position = UDim2.new(0, 10, 0, 90),
+		BorderSizePixel = 0
+	}, frame)
+	create("UICorner", {CornerRadius = UDim.new(0, 8)}, contentHolder)
+
+	window.Tabs = {}
+	window._gui = gui
+	window._contentHolder = contentHolder
+	window._tabHolder = tabHolder
+
+	--================= TAB CREATION =================--
+	function window:CreateTab(tabName)
+		local tab = {}
+		tab.Name = tabName
+		tab.Elements = {}
+
+		tab.Frame = create("ScrollingFrame", {
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, 0, 1, 0),
-			Parent = sliderFrame
+			Visible = false,
+			Parent = contentHolder,
+			CanvasSize = UDim2.new(0, 0, 0, 0),
+			ScrollBarThickness = 4
 		})
-		local slider = create("TextButton", {
-			BackgroundColor3 = Misery.ThemeColor,
-			Size = UDim2.new((default - min)/(max - min), 0, 1, 0),
-			Parent = sliderFrame
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, slider)
-		local dragging = false
-		slider.MouseButton1Down:Connect(function() dragging = true end)
-		UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 then
-				dragging = false
-			end
-		end)
-		UserInputService.InputChanged:Connect(function(input)
-			if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-				local pos = math.clamp((input.Position.X - sliderFrame.AbsolutePosition.X) / sliderFrame.AbsoluteSize.X, 0, 1)
-				slider.Size = UDim2.new(pos, 0, 1, 0)
-				local value = math.floor(min + (max - min) * pos)
-				label.Text = text .. ": " .. value
-				callback(value)
-			end
-		end)
-	end
 
-	function tabAPI:CreateKeybind(text, keyCode, callback)
-		local keybind = create("TextButton", {
-			Text = text .. " [" .. keyCode.Name .. "]",
-			Font = Enum.Font.GothamSemibold,
-			TextColor3 = Misery.ThemeColor,
+		tab.Layout = create("UIListLayout", {
+			Padding = UDim.new(0, 10),
+			HorizontalAlignment = Enum.HorizontalAlignment.Center
+		}, tab.Frame)
+
+		tab.Button = create("TextButton", {
+			Text = tabName,
+			Font = Enum.Font.Gotham,
+			TextColor3 = Color3.fromRGB(255, 0, 0),
 			TextScaled = true,
-			BackgroundTransparency = 0.8,
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			Parent = content
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, keybind)
-		UserInputService.InputBegan:Connect(function(input)
-			if input.KeyCode == keyCode then
-				callback()
+			BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+			BackgroundTransparency = 0.4,
+			Size = UDim2.new(0.23, 0, 1, 0),
+			Position = UDim2.new(#window.Tabs * 0.25 + 0.02, 0, 0, 0)
+		}, tabHolder)
+		create("UICorner", {CornerRadius = UDim.new(0, 6)}, tab.Button)
+
+		tab.Button.MouseButton1Click:Connect(function()
+			for _, t in ipairs(window.Tabs) do
+				t.Frame.Visible = false
 			end
+			tab.Frame.Visible = true
 		end)
+
+		if #window.Tabs == 0 then
+			tab.Frame.Visible = true
+		end
+		table.insert(window.Tabs, tab)
+
+		--================= BUTTON =================--
+		function tab:CreateButton(text, callback)
+			local btn = create("TextButton", {
+				Text = text,
+				Font = Enum.Font.GothamBold,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				BackgroundColor3 = Color3.fromRGB(60, 0, 0),
+				Size = UDim2.new(0.9, 0, 0, 40),
+				TextScaled = true,
+				Parent = tab.Frame
+			})
+			create("UICorner", {CornerRadius = UDim.new(0, 6)}, btn)
+			btn.MouseButton1Click:Connect(function()
+				pcall(callback)
+			end)
+		end
+
+		--================= TOGGLE =================--
+		function tab:CreateToggle(label, default, callback)
+			local toggle = {}
+			local state = default or false
+
+			local frame = create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+				Size = UDim2.new(0.9, 0, 0, 40),
+				Parent = tab.Frame
+			})
+			create("UICorner", {CornerRadius = UDim.new(0, 6)}, frame)
+
+			local text = create("TextLabel", {
+				Text = label,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				TextScaled = true,
+				Font = Enum.Font.Gotham,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(0.7, 0, 1, 0),
+				Position = UDim2.new(0.05, 0, 0, 0)
+			}, frame)
+
+			local box = create("TextButton", {
+				Text = "",
+				Size = UDim2.new(0, 30, 0, 30),
+				Position = UDim2.new(0.9, 0, 0.5, -15),
+				BackgroundColor3 = state and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(50, 50, 50),
+				Parent = frame
+			})
+			create("UICorner", {CornerRadius = UDim.new(0, 4)}, box)
+
+			box.MouseButton1Click:Connect(function()
+				state = not state
+				box.BackgroundColor3 = state and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(50, 50, 50)
+				pcall(callback, state)
+			end)
+		end
+
+		--================= SLIDER =================--
+		function tab:CreateSlider(label, min, max, default, callback)
+			local value = default or min
+			local dragging = false
+
+			local sliderFrame = create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+				Size = UDim2.new(0.9, 0, 0, 50),
+				Parent = tab.Frame
+			})
+			create("UICorner", {CornerRadius = UDim.new(0, 6)}, sliderFrame)
+
+			local labelText = create("TextLabel", {
+				Text = label .. ": " .. value,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				Font = Enum.Font.Gotham,
+				TextScaled = true,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0.5, 0)
+			}, sliderFrame)
+
+			local bar = create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(60, 0, 0),
+				Size = UDim2.new(0.9, 0, 0, 8),
+				Position = UDim2.new(0.05, 0, 0.6, 0),
+				Parent = sliderFrame
+			})
+			create("UICorner", {CornerRadius = UDim.new(1, 0)}, bar)
+
+			local fill = create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(255, 0, 0),
+				Size = UDim2.new((value - min) / (max - min), 0, 1, 0),
+				Parent = bar
+			})
+			create("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
+
+			local function updateSlider(inputX)
+				local rel = math.clamp((inputX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+				value = math.floor(min + (max - min) * rel)
+				fill.Size = UDim2.new(rel, 0, 1, 0)
+				labelText.Text = label .. ": " .. value
+				pcall(callback, value)
+			end
+
+			bar.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					dragging = true
+					updateSlider(input.Position.X)
+				end
+			end)
+			UIS.InputChanged:Connect(function(input)
+				if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+					updateSlider(input.Position.X)
+				end
+			end)
+			UIS.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					dragging = false
+				end
+			end)
+		end
+
+		--================= KEYBIND =================--
+		function tab:CreateKeybind(label, defaultKey, callback)
+			local currentKey = defaultKey or Enum.KeyCode.E
+			local waiting = false
+
+			local bindFrame = create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+				Size = UDim2.new(0.9, 0, 0, 40),
+				Parent = tab.Frame
+			})
+			create("UICorner", {CornerRadius = UDim.new(0, 6)}, bindFrame)
+
+			local labelText = create("TextLabel", {
+				Text = label .. ": " .. currentKey.Name,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				Font = Enum.Font.Gotham,
+				TextScaled = true,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(0.8, 0, 1, 0),
+				Position = UDim2.new(0.05, 0, 0, 0)
+			}, bindFrame)
+
+			local keyBtn = create("TextButton", {
+				Text = "Change",
+				TextColor3 = Color3.fromRGB(255, 0, 0),
+				Font = Enum.Font.GothamBold,
+				TextScaled = true,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(0.2, 0, 1, 0),
+				Position = UDim2.new(0.8, 0, 0, 0)
+			}, bindFrame)
+
+			keyBtn.MouseButton1Click:Connect(function()
+				waiting = true
+				labelText.Text = label .. ": ..."
+			end)
+
+			UIS.InputBegan:Connect(function(input, processed)
+				if waiting and input.UserInputType == Enum.UserInputType.Keyboard then
+					currentKey = input.KeyCode
+					labelText.Text = label .. ": " .. currentKey.Name
+					waiting = false
+				elseif not processed and input.KeyCode == currentKey then
+					pcall(callback)
+				end
+			end)
+		end
+
+		return tab
 	end
+--================= DISCORD FOOTER =================--
+local discordFrame = create("Frame", {
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, 0, 0, 30),
+    Position = UDim2.new(0, 0, 1, -35),
+    Parent = frame
+})
 
-	function tabAPI:CreateTextbox(text, callback)
-		local box = create("TextBox", {
-			Text = text,
-			Font = Enum.Font.GothamSemibold,
-			TextColor3 = Misery.ThemeColor,
-			TextScaled = true,
-			BackgroundTransparency = 0.8,
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-			Size = UDim2.new(0.9, 0, 0, 40),
-			ClearTextOnFocus = true,
-			Parent = content
-		})
-		create("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
-		box.FocusLost:Connect(function()
-			callback(box.Text)
-		end)
-	end
+local discordText = create("TextLabel", {
+    Text = "Join our Discord 💬 | https://discord.gg/eyuQ76RcAF",
+    Font = Enum.Font.GothamSemibold,
+    TextColor3 = Color3.fromRGB(180, 0, 0),
+    TextScaled = true,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, 0, 1, 0),
+    TextWrapped = true
+}, discordFrame)
 
-	return tabAPI
-end
+-- Optional subtle glow
+local glow = create("UIStroke", {
+    Color = Color3.fromRGB(255, 0, 0),
+    Thickness = 0.5,
+    Transparency = 0.7
+}, discordText)
 
-function Misery:Notify(text, duration)
-	local note = create("TextLabel", {
-		Text = text,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = Misery.ThemeColor,
-		TextScaled = true,
-		BackgroundTransparency = 0.2,
-		BackgroundColor3 = Color3.fromRGB(20, 20, 20),
-		Size = UDim2.new(0, 300, 0, 40),
-		Position = UDim2.new(0.35, 0, 0.05, 0),
-		Parent = screenGui
-	})
-	create("UICorner", { CornerRadius = UDim.new(0, 6) }, note)
-	TweenService:Create(note, TweenInfo.new(0.5), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-	task.delay(duration or 2, function()
-		note:Destroy()
-	end)
+	return window
 end
 
 return Misery
